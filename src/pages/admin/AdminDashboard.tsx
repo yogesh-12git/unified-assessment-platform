@@ -65,37 +65,57 @@ export const AdminDashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* Role Switching Preview Feature */}
-      <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/30 dark:to-indigo-950/30 border border-blue-200 dark:border-blue-900/50 rounded-2xl p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Quick Navigation to Admin Sections & Role Preview */}
+      <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/30 dark:to-indigo-950/30 border border-blue-200 dark:border-blue-900/50 rounded-2xl p-5 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <h3 className="text-xs font-bold uppercase tracking-wider text-blue-800 dark:text-blue-300 flex items-center gap-1.5">
-            <Layers className="w-4 h-4" /> Seamless Role Preview Mode
+            <Layers className="w-4 h-4" /> Administrative Portals & Role Preview
           </h3>
           <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-            As an Administrator, you can instantly emulate Student or Instructor dashboards to test features:
+            Access authorized institutional oversight portals or preview permitted student & faculty interfaces:
           </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
-            onClick={() => {
-              switchRole('student');
-              addToast('info', 'Emulating Student', 'Viewing platform from Student perspective.');
-              navigate('/student-dashboard');
-            }}
-            className="px-3.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 rounded-xl hover:bg-slate-50 transition-colors shadow-xs cursor-pointer"
+            onClick={() => navigate('/admin-students')}
+            className="px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 rounded-xl hover:bg-slate-50 transition-colors shadow-xs cursor-pointer"
           >
-            Preview Student View
+            Student Directory
           </button>
           <button
+            onClick={() => navigate('/admin-instructors')}
+            className="px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 rounded-xl hover:bg-slate-50 transition-colors shadow-xs cursor-pointer"
+          >
+            Instructor Directory
+          </button>
+          <button
+            onClick={() => navigate('/admin-grades')}
+            className="px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 rounded-xl hover:bg-slate-50 transition-colors shadow-xs cursor-pointer"
+          >
+            Student Grades
+          </button>
+          <button
+            id="admin-preview-student-btn"
+            onClick={() => {
+              switchRole('student');
+              addToast('info', 'Admin Preview Mode', 'Viewing platform as Student. Administrator permissions retained.');
+              navigate('/student-dashboard');
+            }}
+            className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition-colors shadow-xs cursor-pointer flex items-center gap-1"
+          >
+            <GraduationCap className="w-3.5 h-3.5" /> Preview Student
+          </button>
+          <button
+            id="admin-preview-instructor-btn"
             onClick={() => {
               switchRole('instructor');
-              addToast('info', 'Emulating Instructor', 'Viewing platform from Faculty perspective.');
+              addToast('info', 'Admin Preview Mode', 'Viewing platform as Faculty. Administrator permissions retained.');
               navigate('/instructor-dashboard');
             }}
-            className="px-3.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 rounded-xl hover:bg-slate-50 transition-colors shadow-xs cursor-pointer"
+            className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition-colors shadow-xs cursor-pointer flex items-center gap-1"
           >
-            Preview Faculty View
+            <Briefcase className="w-3.5 h-3.5" /> Preview Faculty
           </button>
         </div>
       </div>

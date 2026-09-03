@@ -48,8 +48,8 @@ const RootRedirect: React.FC = () => {
     return <Navigate to="/login" replace />;
   }
   if (currentUser.role === 'student') return <Navigate to="/student-dashboard" replace />;
-  if (currentUser.role === 'instructor') return <Navigate to="/instructor-assignments" replace />;
-  return <Navigate to="/admin-students" replace />;
+  if (currentUser.role === 'instructor') return <Navigate to="/instructor-dashboard" replace />;
+  return <Navigate to="/admin-dashboard" replace />;
 };
 
 export const App: React.FC = () => {
@@ -104,11 +104,11 @@ export const App: React.FC = () => {
                   </ProtectedRoute>
                 }
               >
+                <Route path="/admin-dashboard" element={<AdminDashboard />} />
                 <Route path="/admin-students" element={<AdminStudents />} />
                 <Route path="/admin-instructors" element={<AdminInstructors />} />
                 <Route path="/admin-grades" element={<AdminGrades />} />
-                <Route path="/admin-dashboard" element={<Navigate to="/admin-students" replace />} />
-                <Route path="/admin-users" element={<Navigate to="/admin-students" replace />} />
+                <Route path="/admin-users" element={<AdminUsers />} />
                 <Route path="/admin-departments" element={<AdminDepartments />} />
                 <Route path="/admin-reports" element={<AdminReports />} />
               </Route>

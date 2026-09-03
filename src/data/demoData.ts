@@ -5,7 +5,7 @@ export const INITIAL_USERS: User[] = [
   {
     id: 'usr-admin-1',
     name: 'Dr. Arthur Vance',
-    email: 'admin@unified.edu',
+    email: 'admin@university.edu',
     role: 'admin',
     avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
     department: 'Academic Affairs & Administration',
@@ -19,7 +19,7 @@ export const INITIAL_USERS: User[] = [
   {
     id: 'usr-inst-1',
     name: 'Dr. Sarah Jenkins',
-    email: 's.jenkins@unified.edu',
+    email: 'instructor@university.edu',
     role: 'instructor',
     avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80',
     department: 'Computer Science',
@@ -90,7 +90,7 @@ export const INITIAL_USERS: User[] = [
   {
     id: 'usr-stu-1',
     name: 'Alex Morgan',
-    email: 'alex.morgan@unified.edu',
+    email: 'student@university.edu',
     role: 'student',
     avatar: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150&auto=format&fit=crop&q=80',
     department: 'Computer Science',

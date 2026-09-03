@@ -32,15 +32,8 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
-  const { activeRole, currentUser, logout, switchRole } = useAuth();
+  const { activeRole, currentUser, logout } = useAuth();
   const navigate = useNavigate();
-
-  const handleRoleSwitch = (role: 'student' | 'instructor' | 'admin') => {
-    switchRole(role);
-    if (role === 'student') navigate('/student-dashboard');
-    else if (role === 'instructor') navigate('/instructor-assignments');
-    else if (role === 'admin') navigate('/admin-students');
-  };
 
   const studentLinks = [
     { name: 'Dashboard', path: '/student-dashboard', icon: LayoutDashboard },
@@ -53,11 +46,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
   ];
 
   const instructorLinks = [
+    { name: 'Dashboard', path: '/instructor-dashboard', icon: LayoutDashboard },
     { name: 'Give Assignments', path: '/instructor-assignments', icon: FileText },
     { name: 'Important Messages', path: '/instructor-messages', icon: Megaphone },
   ];
 
   const adminLinks = [
+    { name: 'Dashboard', path: '/admin-dashboard', icon: LayoutDashboard },
     { name: 'Student Details', path: '/admin-students', icon: GraduationCap },
     { name: 'Instructor Details', path: '/admin-instructors', icon: Briefcase },
     { name: 'Student Grades', path: '/admin-grades', icon: Award },
@@ -129,48 +124,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           })}
         </nav>
 
-        {/* Bottom Role View & User Info */}
-        <div className="p-4 border-t border-slate-800 shrink-0 space-y-3">
-          <div className="bg-slate-800/50 rounded-xl p-3 border border-slate-800/60">
-            <p className="text-[10px] text-slate-500 uppercase tracking-widest font-semibold mb-2">Role View</p>
-            <div className="flex gap-1.5">
-              <button
-                type="button"
-                onClick={() => handleRoleSwitch('admin')}
-                className={`flex-1 py-1 text-[10px] font-medium rounded transition-colors cursor-pointer ${
-                  activeRole === 'admin'
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-slate-700/80 hover:bg-slate-700 text-slate-300'
-                }`}
-              >
-                Admin
-              </button>
-              <button
-                type="button"
-                onClick={() => handleRoleSwitch('instructor')}
-                className={`flex-1 py-1 text-[10px] font-medium rounded transition-colors cursor-pointer ${
-                  activeRole === 'instructor'
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-slate-700/80 hover:bg-slate-700 text-slate-300'
-                }`}
-              >
-                Inst.
-              </button>
-              <button
-                type="button"
-                onClick={() => handleRoleSwitch('student')}
-                className={`flex-1 py-1 text-[10px] font-medium rounded transition-colors cursor-pointer ${
-                  activeRole === 'student'
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-slate-700/80 hover:bg-slate-700 text-slate-300'
-                }`}
-              >
-                Stud.
-              </button>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between pt-1">
+        {/* User Info & Sign Out */}
+        <div className="p-4 border-t border-slate-800 shrink-0">
+          <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5 min-w-0">
               <img
                 src={

@@ -47,6 +47,7 @@ export const SignupPage: React.FC = () => {
     const res = signup({
       name: fullName.trim(),
       email: email.trim().toLowerCase(),
+      password,
       role,
       department,
       instituteCode: instituteCode.trim(),

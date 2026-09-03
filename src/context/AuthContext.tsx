@@ -7,33 +7,53 @@ interface AuthContextType {
   activeRole: Role | null;
   isAuthenticated: boolean;
   isAdminPreviewing: boolean;
-  login: (email: string, pass: string, rememberMe?: boolean) => { success: boolean; error?: string };
+  login: (email: string, pass: string, rememberMe?: boolean) => { success: boolean; error?: string; user?: User };
   signup: (userData: Omit<User, 'id' | 'status' | 'joinedDate'> & { password?: string }) => { success: boolean; error?: string };
   logout: () => void;
   switchRole: (role: Role) => void;
-  demoLogin: (role: Role) => void;
   updateProfile: (updatedData: Partial<User>) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// Valid credentials mapping for demo / predefined institutional accounts
+const VALID_CREDENTIALS: Record<string, string> = {
+  'student@university.edu': 'password123',
+  'instructor@university.edu': 'password123',
+  'admin@university.edu': 'password123',
+  'alex.morgan@unified.edu': 'password123',
+  's.jenkins@unified.edu': 'password123',
+  'admin@unified.edu': 'password123',
+};
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  // Never automatically log in a user on page load. Only restore if an explicit authenticated session was saved in localStorage.
   const [currentUser, setCurrentUser] = useState<User | null>(() => {
     const saved = localStorage.getItem('uap_current_user');
     if (saved) {
       try {
-        return JSON.parse(saved);
+        const parsed = JSON.parse(saved);
+        if (parsed && parsed.id && parsed.role) {
+          return parsed;
+        }
       } catch {
-        return INITIAL_USERS[6]; // default to student Alex Morgan
+        return null;
       }
     }
-    // Default to student Alex Morgan for instant live preview, or null if unauthenticated.
-    // Setting default to Alex Morgan gives immediate rich preview while allowing one-click login/logout
-    return INITIAL_USERS[6]; // Alex Morgan
+    return null;
   });
 
   const [activeRole, setActiveRole] = useState<Role | null>(() => {
-    return currentUser ? currentUser.role : 'student';
+    const saved = localStorage.getItem('uap_current_user');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        return parsed?.role || null;
+      } catch {
+        return null;
+      }
+    }
+    return null;
   });
 
   useEffect(() => {
@@ -46,53 +66,86 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [currentUser]);
 
-  const login = (email: string, _pass: string, _rememberMe?: boolean) => {
-    const trimmed = email.trim().toLowerCase();
-    // Look up in users list
-    const found = INITIAL_USERS.find((u) => u.email.toLowerCase() === trimmed);
-    if (found) {
-      if (found.status === 'inactive') {
+  const login = (email: string, pass: string, _rememberMe?: boolean) => {
+    const trimmedEmail = email.trim().toLowerCase();
+    const trimmedPass = pass.trim();
+
+    if (!trimmedEmail || !trimmedPass) {
+      return { success: false, error: 'Invalid email or password.' };
+    }
+
+    // 1. Check custom registered users from localStorage
+    let customUsers: Array<{ user: User; password?: string }> = [];
+    try {
+      const savedCustom = localStorage.getItem('uap_custom_users');
+      if (savedCustom) customUsers = JSON.parse(savedCustom);
+    } catch {
+      customUsers = [];
+    }
+
+    const customMatch = customUsers.find((item) => item.user.email.toLowerCase() === trimmedEmail);
+    if (customMatch) {
+      const expectedPass = customMatch.password || 'password123';
+      if (trimmedPass !== expectedPass) {
+        return { success: false, error: 'Invalid email or password.' };
+      }
+      if (customMatch.user.status === 'inactive') {
         return { success: false, error: 'This account has been deactivated by the administrator.' };
       }
-      setCurrentUser(found);
-      setActiveRole(found.role);
-      return { success: true };
+      setCurrentUser(customMatch.user);
+      setActiveRole(customMatch.user.role);
+      return { success: true, user: customMatch.user };
     }
 
-    // If not found in demo data, check if email indicates role
-    if (trimmed.includes('admin')) {
-      const admin = INITIAL_USERS[0];
-      setCurrentUser(admin);
-      setActiveRole('admin');
-      return { success: true };
-    }
-    if (trimmed.includes('instructor') || trimmed.includes('prof') || trimmed.includes('dr')) {
-      const inst = INITIAL_USERS[1];
-      setCurrentUser(inst);
-      setActiveRole('instructor');
-      return { success: true };
-    }
+    // 2. Check predefined demo users
+    let foundUser: User | undefined;
 
-    // Default fallback to student Alex Morgan if valid email format
-    if (trimmed.includes('@')) {
-      const student = {
+    if (trimmedEmail === 'student@university.edu' || trimmedEmail === 'alex.morgan@unified.edu') {
+      foundUser = INITIAL_USERS.find((u) => u.id === 'usr-stu-1') || {
         ...INITIAL_USERS[6],
-        email: trimmed,
-        name: trimmed.split('@')[0].replace('.', ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+        email: 'student@university.edu',
       };
-      setCurrentUser(student);
-      setActiveRole('student');
-      return { success: true };
+    } else if (trimmedEmail === 'instructor@university.edu' || trimmedEmail === 's.jenkins@unified.edu') {
+      foundUser = INITIAL_USERS.find((u) => u.id === 'usr-inst-1') || {
+        ...INITIAL_USERS[1],
+        email: 'instructor@university.edu',
+      };
+    } else if (trimmedEmail === 'admin@university.edu' || trimmedEmail === 'admin@unified.edu') {
+      foundUser = INITIAL_USERS.find((u) => u.id === 'usr-admin-1') || {
+        ...INITIAL_USERS[0],
+        email: 'admin@university.edu',
+      };
+    } else {
+      // Look up in INITIAL_USERS list directly
+      foundUser = INITIAL_USERS.find((u) => u.email.toLowerCase() === trimmedEmail);
     }
 
-    return { success: false, error: 'Invalid email address or credentials.' };
+    // Unknown email -> reject login!
+    // Never authenticate based only on whether email contains "admin", "instructor", or "@".
+    if (!foundUser) {
+      return { success: false, error: 'Invalid email or password.' };
+    }
+
+    // Check password
+    const expectedPass = VALID_CREDENTIALS[trimmedEmail] || 'password123';
+    if (trimmedPass !== expectedPass) {
+      return { success: false, error: 'Invalid email or password.' };
+    }
+
+    if (foundUser.status === 'inactive') {
+      return { success: false, error: 'This account has been deactivated by the administrator.' };
+    }
+
+    setCurrentUser(foundUser);
+    setActiveRole(foundUser.role);
+    return { success: true, user: foundUser };
   };
 
   const signup = (userData: Omit<User, 'id' | 'status' | 'joinedDate'> & { password?: string }) => {
     const newUser: User = {
       id: `usr-custom-${Date.now()}`,
       name: userData.name,
-      email: userData.email,
+      email: userData.email.toLowerCase(),
       role: userData.role,
       avatar: `https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80`,
       department: userData.department || 'Computer Science',
@@ -106,6 +159,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       designation: userData.role === 'instructor' ? 'Assistant Professor' : undefined,
     };
 
+    try {
+      const savedCustom = localStorage.getItem('uap_custom_users');
+      const customList = savedCustom ? JSON.parse(savedCustom) : [];
+      customList.push({ user: newUser, password: userData.password || 'password123' });
+      localStorage.setItem('uap_custom_users', JSON.stringify(customList));
+    } catch (e) {
+      console.error(e);
+    }
+
     setCurrentUser(newUser);
     setActiveRole(newUser.role);
     return { success: true };
@@ -115,33 +177,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setCurrentUser(null);
     setActiveRole(null);
     localStorage.removeItem('uap_current_user');
+    sessionStorage.clear();
   };
 
+  // Only an authenticated Admin may preview permitted Student and Instructor sections.
+  // Admin role switching must never change the actual authenticated user's role or permissions.
   const switchRole = (newRole: Role) => {
-    // Allows admin or quick testing to preview portal views
-    setActiveRole(newRole);
-  };
-
-  const demoLogin = (role: Role) => {
-    if (role === 'admin') {
-      setCurrentUser(INITIAL_USERS[0]);
-      setActiveRole('admin');
-    } else if (role === 'instructor') {
-      setCurrentUser(INITIAL_USERS[1]); // Dr. Sarah Jenkins
-      setActiveRole('instructor');
-    } else {
-      setCurrentUser(INITIAL_USERS[6]); // Alex Morgan
-      setActiveRole('student');
+    if (currentUser?.role === 'admin') {
+      setActiveRole(newRole);
     }
   };
+
+  const isAdminPreviewing = currentUser?.role === 'admin' && activeRole !== null && activeRole !== 'admin';
 
   const updateProfile = (updatedData: Partial<User>) => {
     if (!currentUser) return;
     const updated = { ...currentUser, ...updatedData };
     setCurrentUser(updated);
   };
-
-  const isAdminPreviewing = (currentUser?.role === 'admin' && activeRole !== 'admin');
 
   return (
     <AuthContext.Provider
@@ -154,7 +207,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         signup,
         logout,
         switchRole,
-        demoLogin,
         updateProfile,
       }}
     >

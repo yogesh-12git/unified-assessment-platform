@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
@@ -11,12 +11,11 @@ import {
   ArrowRight,
   ShieldCheck,
   Briefcase,
-  UserCheck,
-  Building2,
+  KeyRound,
 } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
-  const { login, demoLogin } = useAuth();
+  const { login, currentUser, isAuthenticated } = useAuth();
   const { addToast } = useData();
   const navigate = useNavigate();
 
@@ -27,16 +26,21 @@ export const LoginPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  // If already authenticated, redirect to the user's authorized role view
+  useEffect(() => {
+    if (isAuthenticated && currentUser) {
+      if (currentUser.role === 'student') navigate('/student-dashboard', { replace: true });
+      else if (currentUser.role === 'instructor') navigate('/instructor-dashboard', { replace: true });
+      else if (currentUser.role === 'admin') navigate('/admin-dashboard', { replace: true });
+    }
+  }, [isAuthenticated, currentUser, navigate]);
+
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
-    if (!email) {
-      setError('Please enter your university email address.');
-      return;
-    }
-    if (!password) {
-      setError('Please enter your password.');
+    if (!email.trim() || !password.trim()) {
+      setError('Invalid email or password.');
       return;
     }
 
@@ -45,28 +49,19 @@ export const LoginPage: React.FC = () => {
       const res = login(email, password, rememberMe);
       setLoading(false);
 
-      if (res.success) {
+      if (res.success && res.user) {
         addToast('success', 'Welcome Back', 'Authentication successful.');
-        const trimmed = email.toLowerCase();
-        if (trimmed.includes('admin')) {
-          navigate('/admin-dashboard');
-        } else if (trimmed.includes('instructor') || trimmed.includes('prof') || trimmed.includes('dr')) {
-          navigate('/instructor-dashboard');
-        } else {
+        if (res.user.role === 'student') {
           navigate('/student-dashboard');
+        } else if (res.user.role === 'instructor') {
+          navigate('/instructor-dashboard');
+        } else if (res.user.role === 'admin') {
+          navigate('/admin-dashboard');
         }
       } else {
-        setError(res.error || 'Invalid credentials.');
+        setError(res.error || 'Invalid email or password.');
       }
-    }, 400);
-  };
-
-  const handleDemo = (role: 'student' | 'instructor' | 'admin') => {
-    demoLogin(role);
-    addToast('info', 'Demo Session Active', `Signed in with demo ${role} credentials.`);
-    if (role === 'student') navigate('/student-dashboard');
-    else if (role === 'instructor') navigate('/instructor-dashboard');
-    else navigate('/admin-dashboard');
+    }, 250);
   };
 
   const handleForgotPassword = () => {
@@ -93,55 +88,50 @@ export const LoginPage: React.FC = () => {
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4">
         <div className="bg-white dark:bg-slate-900 py-8 px-6 sm:px-10 shadow-xl border border-slate-200/80 dark:border-slate-800 rounded-3xl">
-          {/* Quick Demo Login Switchers */}
-          <div className="mb-6 p-3 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-200/60 dark:border-slate-700">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2 flex items-center gap-1.5">
-              <UserCheck className="w-3.5 h-3.5 text-blue-600" /> One-Click Quick Demo Sign In
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                id="demo-student-btn"
-                onClick={() => handleDemo('student')}
-                className="flex flex-col items-center justify-center p-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-blue-600 dark:text-blue-400 hover:border-blue-500 hover:shadow-xs transition-all"
-              >
-                <GraduationCap className="w-4 h-4 mb-1 text-blue-600" />
-                <span>Student</span>
-              </button>
-              <button
-                type="button"
-                id="demo-instructor-btn"
-                onClick={() => handleDemo('instructor')}
-                className="flex flex-col items-center justify-center p-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-emerald-600 dark:text-emerald-400 hover:border-emerald-500 hover:shadow-xs transition-all"
-              >
-                <Briefcase className="w-4 h-4 mb-1 text-emerald-600" />
-                <span>Instructor</span>
-              </button>
-              <button
-                type="button"
-                id="demo-admin-btn"
-                onClick={() => handleDemo('admin')}
-                className="flex flex-col items-center justify-center p-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-indigo-600 dark:text-indigo-400 hover:border-indigo-500 hover:shadow-xs transition-all"
-              >
-                <ShieldCheck className="w-4 h-4 mb-1 text-indigo-600" />
-                <span>Admin</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="relative my-6">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-slate-200 dark:border-slate-800" />
-            </div>
-            <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-white dark:bg-slate-900 px-3 text-slate-400 font-semibold">
-                Or Sign In with Email
+          
+          {/* Institutional Credentials Reference */}
+          <div className="mb-6 p-4 bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-slate-200/80 dark:border-slate-700">
+            <div className="flex items-center gap-1.5 mb-2.5">
+              <KeyRound className="w-3.5 h-3.5 text-blue-600" />
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                Institutional Accounts Reference
               </span>
             </div>
+            <div className="space-y-2 text-xs">
+              <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 flex items-center justify-between">
+                <div>
+                  <span className="font-bold text-blue-600 dark:text-blue-400 block text-[11px]">Student Account</span>
+                  <span className="text-slate-700 dark:text-slate-200 font-mono text-[11px]">student@university.edu</span>
+                </div>
+                <span className="text-[11px] text-slate-500 font-mono">password123</span>
+              </div>
+
+              <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 flex items-center justify-between">
+                <div>
+                  <span className="font-bold text-emerald-600 dark:text-emerald-400 block text-[11px]">Instructor Account</span>
+                  <span className="text-slate-700 dark:text-slate-200 font-mono text-[11px]">instructor@university.edu</span>
+                </div>
+                <span className="text-[11px] text-slate-500 font-mono">password123</span>
+              </div>
+
+              <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 flex items-center justify-between">
+                <div>
+                  <span className="font-bold text-indigo-600 dark:text-indigo-400 block text-[11px]">Administrator Account</span>
+                  <span className="text-slate-700 dark:text-slate-200 font-mono text-[11px]">admin@university.edu</span>
+                </div>
+                <span className="text-[11px] text-slate-500 font-mono">password123</span>
+              </div>
+            </div>
+            <p className="text-[10px] text-slate-400 mt-2 text-center">
+              Please enter your institutional credentials below to sign in.
+            </p>
           </div>
 
           {error && (
-            <div className="mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs font-medium text-rose-700 dark:text-rose-300">
+            <div
+              id="login-error-alert"
+              className="mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs font-medium text-rose-700 dark:text-rose-300"
+            >
               {error}
             </div>
           )}
@@ -163,7 +153,7 @@ export const LoginPage: React.FC = () => {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="alex.morgan@unified.edu"
+                  placeholder="student@university.edu"
                   className="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500 transition-colors"
                 />
               </div>
@@ -217,7 +207,7 @@ export const LoginPage: React.FC = () => {
                 type="button"
                 id="forgot-password-btn"
                 onClick={handleForgotPassword}
-                className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
+                className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
               >
                 Forgot password?
               </button>

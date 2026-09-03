@@ -25,7 +25,7 @@ interface NavbarProps {
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
-  const { currentUser, activeRole, logout, switchRole } = useAuth();
+  const { currentUser, activeRole, switchRole, logout } = useAuth();
   const { notifications, markNotificationAsRead } = useData();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
@@ -59,13 +59,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleRoleSwitch = (targetRole: Role) => {
-    switchRole(targetRole);
-    if (targetRole === 'student') navigate('/student-dashboard');
-    else if (targetRole === 'instructor') navigate('/instructor-assignments');
-    else if (targetRole === 'admin') navigate('/admin-students');
-  };
-
   const handleLogout = () => {
     logout();
     navigate('/login');
@@ -79,10 +72,35 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
   };
 
   return (
-    <header
-      id="main-navbar"
-      className="sticky top-0 z-30 h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-8 flex items-center justify-between shrink-0 transition-colors"
-    >
+    <>
+      {currentUser?.role === 'admin' && activeRole !== null && activeRole !== 'admin' && (
+        <div
+          id="admin-role-preview-banner"
+          className="sticky top-0 z-40 bg-amber-500 text-slate-950 px-4 py-1.5 flex items-center justify-between text-xs font-medium shadow-xs"
+        >
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-slate-950 shrink-0" />
+            <span>
+              <strong>Admin Preview Mode:</strong> Viewing interface as{' '}
+              <span className="capitalize font-bold">{activeRole}</span>. Your authenticated role remains Administrator.
+            </span>
+          </div>
+          <button
+            id="exit-admin-preview-btn"
+            onClick={() => {
+              switchRole('admin');
+              navigate('/admin-dashboard');
+            }}
+            className="px-2.5 py-0.5 bg-slate-950 hover:bg-slate-800 text-white rounded font-bold text-[11px] transition-colors cursor-pointer shrink-0 ml-2"
+          >
+            Exit Preview
+          </button>
+        </div>
+      )}
+      <header
+        id="main-navbar"
+        className="sticky top-0 z-30 h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-8 flex items-center justify-between shrink-0 transition-colors"
+      >
       {/* Left side: Hamburger, Back Button & Sleek Breadcrumbs */}
       <div className="flex items-center gap-2 sm:gap-3 text-slate-400">
         <button
@@ -287,5 +305,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
         </div>
       </div>
     </header>
+    </>
   );
 };
