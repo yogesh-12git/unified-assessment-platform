@@ -1,0 +1,6 @@
+{
+  "name": "Unified Assessment Platform",
+  "description": "A comprehensive university and college assessment management platform featuring role-based portals for Students, Instructors, and Administrators.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
